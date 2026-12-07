@@ -39,12 +39,35 @@ namespace Hesabdar.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> PutDealItem([FromRoute] int id, [FromBody] DealItem dealItem)
         {
+            if (dealItem == null)
+            {
+                return BadRequest();
+            }
+
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
             if (id != dealItem.Id)
+            {
+                return BadRequest();
+            }
+
+            if (dealItem.Quantity <= 0 || dealItem.PricePerOne <= 0
+                || !await _context.Material.AnyAsync(m => m.Id == dealItem.MaterialId)
+                || !await _context.Deal.AnyAsync(d => d.Id == dealItem.DealId))
+            {
+                return BadRequest();
+            }
+
+            var original = await _context.DealItem.AsNoTracking().SingleOrDefaultAsync(m => m.Id == id);
+            if (original == null)
+            {
+                return NotFound();
+            }
+
+            if (original.DealId != dealItem.DealId)
             {
                 return BadRequest();
             }
@@ -73,9 +96,21 @@ namespace Hesabdar.Controllers
         [HttpPost]
         public async Task<IActionResult> PostDealItem([FromBody] DealItem dealItem)
         {
+            if (dealItem == null)
+            {
+                return BadRequest();
+            }
+
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
+            }
+
+            if (dealItem.Quantity <= 0 || dealItem.PricePerOne <= 0
+                || !await _context.Material.AnyAsync(m => m.Id == dealItem.MaterialId)
+                || !await _context.Deal.AnyAsync(d => d.Id == dealItem.DealId))
+            {
+                return BadRequest();
             }
 
             _context.DealItem.Add(dealItem);
