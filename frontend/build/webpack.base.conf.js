@@ -42,7 +42,9 @@ module.exports = {
       components: path.resolve(__dirname, '../client/components'),
       views: path.resolve(__dirname, '../client/views'),
       // third-party
-      'plotly.js': 'plotly.js/dist/plotly',
+      // bulma >= 0.7 renamed sass/utilities/variables; legacy vue-bulma-*
+      // components still import the old path
+      'bulma/sass/utilities/variables': path.resolve(__dirname, '../client/styles/bulma-variables-compat.sass'),
       // vue-addon
       'vuex-store': path.resolve(__dirname, '../client/store')
     }
@@ -68,8 +70,9 @@ module.exports = {
         test: /\.js$/,
         loader: 'babel-loader',
         include: projectRoot,
-        // /node_modules\/(?!vue-bulma-.*)/
-        exclude: [new RegExp(`node_modules\\${path.sep}(?!vue-bulma-.*)`)]
+        // transpile modern ES2015+ sources shipped by these packages so
+        // webpack 3's parser and UglifyJs (ES5) can handle them
+        exclude: [new RegExp(`node_modules\\${path.sep}(?!vue-bulma-.*|buefy${path.sep}|axios${path.sep})`)]
       },
       {
         test: /\.ts$/,

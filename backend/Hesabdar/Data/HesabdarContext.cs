@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
 namespace Hesabdar.Models
@@ -27,7 +27,7 @@ namespace Hesabdar.Models
                 .SelectMany(t => t.GetProperties())
                 .Where(p => p.ClrType == typeof(decimal)))
             {
-                property.Relational().ColumnType = "decimal(15, 3)";
+                property.SetColumnType("decimal(15, 3)");
             }
             base.OnModelCreating(builder);
 

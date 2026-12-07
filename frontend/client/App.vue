@@ -62,6 +62,75 @@ $iransans-font-path: 'assets/fonts';
 
 @import '~bulma';
 
+// ---------------------------------------------------------------------------
+// Legacy compatibility: bulma >= 0.4 dropped the old `.control.has-addons`
+// pattern (flat .input/.button children) used by the app's markup. These are
+// the original bulma 0.3 styles, kept so existing views render as designed.
+// ---------------------------------------------------------------------------
+.control {
+  &.has-addons {
+    display: flex;
+    justify-content: flex-start;
+    .button,
+    .input,
+    .select {
+      border-radius: 0;
+      margin-right: -1px;
+      width: auto;
+      &:hover {
+        z-index: 2;
+      }
+      &:focus,
+      &:active {
+        z-index: 3;
+      }
+      &:first-child {
+        border-radius: $input-radius 0 0 $input-radius;
+        select {
+          border-radius: $input-radius 0 0 $input-radius;
+        }
+      }
+      &:last-child {
+        border-radius: 0 $input-radius $input-radius 0;
+        select {
+          border-radius: 0 $input-radius $input-radius 0;
+        }
+      }
+      &.is-expanded {
+        flex-grow: 1;
+        flex-shrink: 0;
+      }
+    }
+    .select select {
+      &:hover {
+        z-index: 2;
+      }
+      &:focus,
+      &:active {
+        z-index: 3;
+      }
+    }
+    &.has-addons-centered {
+      justify-content: center;
+    }
+    &.has-addons-right {
+      justify-content: flex-end;
+    }
+    &.has-addons-fullwidth {
+      .button,
+      .input,
+      .select {
+        flex-grow: 1;
+        flex-shrink: 0;
+      }
+    }
+  }
+  &.is-expanded {
+    flex-grow: 1;
+    flex-shrink: 1;
+  }
+}
+
 $fa-font-path: "assets/fonts" !default;
 @import '~font-awesome/scss/font-awesome';
 
