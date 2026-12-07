@@ -26,14 +26,10 @@ namespace Hesabdar.Controllers
                 .CountAsync();
             var todaySalesPrice = _context.Payment.Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayDate.Date == DateTime.Today && u.PayerId == id)
-                .Select(u => u.Amount)
-                .DefaultIfEmpty(0)
-                .SumAsync();
+                .SumAsync(u => u.Amount);
             var todayPurchasePrice = _context.Payment.Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayDate.Date == DateTime.Today && u.PayeeId == id)
-                .Select(u => u.Amount)
-                .DefaultIfEmpty(0)
-                .SumAsync();
+                .SumAsync(u => u.Amount);
 
 
             return Ok(

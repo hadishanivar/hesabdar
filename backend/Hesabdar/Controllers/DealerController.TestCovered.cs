@@ -16,8 +16,8 @@ namespace Hesabdar.Controllers
         public IActionResult Dealers([FromQuery] int page = 1, [FromQuery] int perPage = 10, [FromQuery] string sort = "id desc", [FromQuery] string filter = "")
         {
 
-            var incomes = _context.Payment.Where(u => u.Paid).Where(u => u.PayerId == 1).GroupBy(u => u.PayeeId).Select(u => new { DealerId = u.Key, Amount = u.Select(i => i.Amount).DefaultIfEmpty(0).Sum() });
-            var expenses = _context.Payment.Where(u => u.Paid).Where(u => u.PayeeId == 1).GroupBy(u => u.PayerId).Select(u => new { DealerId = u.Key, Amount = u.Select(i => i.Amount).DefaultIfEmpty(0).Sum() });
+            var incomes = _context.Payment.Where(u => u.Paid).Where(u => u.PayerId == 1).GroupBy(u => u.PayeeId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
+            var expenses = _context.Payment.Where(u => u.Paid).Where(u => u.PayeeId == 1).GroupBy(u => u.PayerId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
 
             var dealers = (
                 from d in _context.Dealer
@@ -42,7 +42,7 @@ namespace Hesabdar.Controllers
         [HttpGet("Suggest/{text}")]
         public IActionResult GetSuggestedDealers([FromRoute] string text = "")
         {
-            text = text.ToLower();
+            text = (text ?? string.Empty).ToLower();
             var results = new List<Dealer>();
             foreach (var item in _context.Dealer)
             {
@@ -63,8 +63,8 @@ namespace Hesabdar.Controllers
                 return BadRequest(ModelState);
             }
 
-            var incomes = _context.Payment.Where(u => u.Paid).Where(u => u.PayerId == 1).GroupBy(u => u.PayeeId).Select(u => new { DealerId = u.Key, Amount = u.Select(i => i.Amount).DefaultIfEmpty(0).Sum() });
-            var expenses = _context.Payment.Where(u => u.Paid).Where(u => u.PayeeId == 1).GroupBy(u => u.PayerId).Select(u => new { DealerId = u.Key, Amount = u.Select(i => i.Amount).DefaultIfEmpty(0).Sum() });
+            var incomes = _context.Payment.Where(u => u.Paid).Where(u => u.PayerId == 1).GroupBy(u => u.PayeeId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
+            var expenses = _context.Payment.Where(u => u.Paid).Where(u => u.PayeeId == 1).GroupBy(u => u.PayerId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
 
             var dealers = (
                 from d in _context.Dealer
