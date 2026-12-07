@@ -25,11 +25,26 @@ jobs:
       - name: Test
         run: |
           set -eo pipefail
-          dotnet test backend --no-build -c Release --verbosity normal 2>&1 | tee test-output.txt
+          dotnet test backend --no-build -c Release --verbosity detailed 2>&1 | tee test-output.txt
 
       - name: Surface test failures
         if: failure()
         run: |
-          grep -E "^\s+Failed [A-Za-z0-9_]" test-output.txt | head -10 | sed 's/^/::error::/' || true
-          grep -B1 -A3 "Error Message:" test-output.txt | head -40 | sed 's/^/::error::/' || true
-          grep -E "Failed!|Passed!|Total tests" test-output.txt | tail -5 | sed 's/^/::error::/' || true
+          python3 - <<'EOF'
+          import re
+          txt = open('test-output.txt', encoding='utf-8', errors='replace').read()
+          blocks = re.split(r'\n\s*Failed ', txt)
+          out = []
+          for b in blocks[1:]:
+              name = b.split('[')[0].strip()
+              msg = ''
+              m = re.search(r'Error Message:\s*\n(.*?)(?:\n\s*Stack Trace:|\n\s*Failed |\Z)', b, re.S)
+              if m:
+                  msg = ' '.join(l.strip() for l in m.group(1).strip().splitlines() if l.strip())[:400]
+              line = (name + ' :: ' + msg).replace('%', '%25')
+              out.append('::error::' + line)
+          print('\n'.join(out[:10]))
+          summary = re.findall(r'(Failed!|Passed!|Total:.*|Failed:\s*\d+.*)', txt)
+          for s in summary[-3:]:
+              print('::error::' + s.replace('%', '%25'))
+          EOF
