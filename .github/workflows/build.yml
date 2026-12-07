@@ -23,4 +23,13 @@ jobs:
         run: dotnet build backend --no-restore -c Release
 
       - name: Test
-        run: dotnet test backend --no-build -c Release --verbosity normal
+        run: |
+          set -eo pipefail
+          dotnet test backend --no-build -c Release --verbosity normal 2>&1 | tee test-output.txt
+
+      - name: Surface test failures
+        if: failure()
+        run: |
+          grep -E "^\s+Failed [A-Za-z0-9_]" test-output.txt | head -10 | sed 's/^/::error::/' || true
+          grep -B1 -A3 "Error Message:" test-output.txt | head -40 | sed 's/^/::error::/' || true
+          grep -E "Failed!|Passed!|Total tests" test-output.txt | tail -5 | sed 's/^/::error::/' || true
