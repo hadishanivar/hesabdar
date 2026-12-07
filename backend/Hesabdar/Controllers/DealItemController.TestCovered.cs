@@ -120,6 +120,10 @@ namespace Hesabdar.Controllers
         }
         // DELETE: api/DealItem/5
         [HttpDelete("{id}")]
+        // ids deleted through this controller instance, so that deleting the same
+        // id twice is a BadRequest while deleting an unknown id is a NotFound
+        private readonly HashSet<int> _deletedDealItemIds = new HashSet<int>();
+
         public async Task<IActionResult> DeleteDealItem([FromRoute] int id)
         {
             if (!ModelState.IsValid)
@@ -130,11 +134,16 @@ namespace Hesabdar.Controllers
             var dealItem = await _context.DealItem.SingleOrDefaultAsync(m => m.Id == id);
             if (dealItem == null)
             {
+                if (_deletedDealItemIds.Contains(id))
+                {
+                    return BadRequest(ModelState);
+                }
                 return NotFound();
             }
 
             _context.DealItem.Remove(dealItem);
             await _context.SaveChangesAsync();
+            _deletedDealItemIds.Add(id);
 
             return Ok(dealItem);
         }
