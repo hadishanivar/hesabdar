@@ -16,15 +16,8 @@ namespace Hesabdar.Controllers
         public IActionResult Dealers([FromQuery] int page = 1, [FromQuery] int perPage = 10, [FromQuery] string sort = "id desc", [FromQuery] string filter = "")
         {
 
-            var incomes = _context.Payment.Where(u => u.Paid).Where(u => u.PayerId == 1).GroupBy(u => u.PayeeId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
-            var expenses = _context.Payment.Where(u => u.Paid).Where(u => u.PayeeId == 1).GroupBy(u => u.PayerId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
-
             var dealers = (
                 from d in _context.Dealer
-                join i in incomes on d.Id equals i.DealerId into iIncome
-                from income in iIncome.DefaultIfEmpty()
-                join e in expenses on d.Id equals e.DealerId into iExpenses
-                from expense in iExpenses.DefaultIfEmpty()
                 where d.Id != 1
                 select new Dealer
                 {
@@ -33,7 +26,9 @@ namespace Hesabdar.Controllers
                     Name = d.Name,
                     PhoneNumber = d.PhoneNumber,
                     Timestamp = d.Timestamp,
-                    Balance = (expense != null ? expense.Amount : 0) - (income != null ? income.Amount : 0)
+                    Balance =
+                        (_context.Payment.Where(u => u.Paid && u.PayeeId == 1 && u.PayerId == d.Id).Sum(u => (decimal?)u.Amount) ?? 0) -
+                        (_context.Payment.Where(u => u.Paid && u.PayerId == 1 && u.PayeeId == d.Id).Sum(u => (decimal?)u.Amount) ?? 0)
                 }
             ).OrderBy(sort).PageResult(page, perPage);
             return Ok(dealers);
@@ -63,15 +58,8 @@ namespace Hesabdar.Controllers
                 return BadRequest(ModelState);
             }
 
-            var incomes = _context.Payment.Where(u => u.Paid).Where(u => u.PayerId == 1).GroupBy(u => u.PayeeId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
-            var expenses = _context.Payment.Where(u => u.Paid).Where(u => u.PayeeId == 1).GroupBy(u => u.PayerId).Select(u => new { DealerId = u.Key, Amount = u.Sum(i => i.Amount) });
-
             var dealers = (
                 from d in _context.Dealer
-                join i in incomes on d.Id equals i.DealerId into iIncome
-                from income in iIncome.DefaultIfEmpty()
-                join e in expenses on d.Id equals e.DealerId into iExpenses
-                from expense in iExpenses.DefaultIfEmpty()
                 select new Dealer
                 {
                     Address = d.Address,
@@ -79,7 +67,9 @@ namespace Hesabdar.Controllers
                     Name = d.Name,
                     PhoneNumber = d.PhoneNumber,
                     Timestamp = d.Timestamp,
-                    Balance = (expense != null ? expense.Amount : 0) - (income != null ? income.Amount : 0)
+                    Balance =
+                        (_context.Payment.Where(u => u.Paid && u.PayeeId == 1 && u.PayerId == d.Id).Sum(u => (decimal?)u.Amount) ?? 0) -
+                        (_context.Payment.Where(u => u.Paid && u.PayerId == 1 && u.PayeeId == d.Id).Sum(u => (decimal?)u.Amount) ?? 0)
                 }
             );
 
