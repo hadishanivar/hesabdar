@@ -50,48 +50,60 @@
 
 **Frontend**:
 
-- Node >= v5
-- NPM >= v3
-- Webpack v2
-- VueJs >= v2
-- BulmaJs v3
-- Chart.js v1
-- Electron v1
-- Buefy v0.5.6
+- Node.js >= 14 (tested on Node 18-22)
+- NPM >= 6
+- Webpack 3, VueJs 2.7, Bulma 0.9, Buefy 0.9, Chart.js 2
 
 **Backend**:
 
-- dotnetcore v2
-- Microsoft.EntityFrameworkCore.SqlServer v2
-- Microsoft.AspNetCore.All v2
-- Swashbuckle.AspNetCore (Swagger UI) v1.1.0
+- .NET SDK 8.0
+- EF Core 8 (SqlServer), Swashbuckle 6.9 (Swagger UI)
 
 <div dir="rtl">
 
 ### شروع استفاده - Backend
 
+بک‌اند روی پورت 5000 اجرا می‌شود و در حالت اجرا، فایل‌های ساخته‌شده‌ی فرانت (`frontend/dist`) را هم سرو می‌کند؛ پس ابتدا فرانت را بسازید و بعد بک‌اند را اجرا کنید:
+
 <div dir="ltr">
 
 ```bash
-> cd backend/Hesabdar
-> dotnet restore
+> cd frontend
+> npm install        # در شبکه‌های محدود اگر نصب با خطا مواجه شد: npm install --ignore-scripts
+> npm run build
+
+> cd ../backend/Hesabdar
 > dotnet run
 ```
 
+سپس `http://localhost:5000` را در مرورگر باز کنید.
+
 <div dir="rtl">
 
-### شروع استفاده - Frontend
+### شروع استفاده - Frontend (حالت توسعه)
 
 <div dir="ltr">
 
 ```bash
-> cd frontend/
-> yarn
-// or > npm install
+> cd frontend
+> npm install
 
-> yarn run dev
-// or > npm run dev
+> npm run dev        # dev server روی پورت 8080
 ```
+
+در این حالت بک‌اند را هم جداگانه با `dotnet run` اجرا کنید (CORS در تنظیمات بک‌اند برای پورت 8080 باز است).
+
+<div dir="rtl">
+
+### تست‌ها
+
+<div dir="ltr">
+
+```bash
+> dotnet test backend
+```
+
+همه‌ی تست‌ها با CI گیت‌هاب (GitHub Actions) هم روی هر push اجرا می‌شوند.
 
 <div dir="rtl">
 
