@@ -119,11 +119,11 @@ namespace Hesabdar.Controllers
             return CreatedAtAction("GetDealItem", new { id = dealItem.Id }, dealItem);
         }
         // DELETE: api/DealItem/5
-        [HttpDelete("{id}")]
-        // ids deleted through this controller instance, so that deleting the same
+                // ids deleted through this controller instance, so that deleting the same
         // id twice is a BadRequest while deleting an unknown id is a NotFound
         private readonly HashSet<int> _deletedDealItemIds = new HashSet<int>();
 
+        [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDealItem([FromRoute] int id)
         {
             if (!ModelState.IsValid)
