@@ -20,6 +20,10 @@ namespace Hesabdar.Controllers
             {
                 id = 1;
             }
+            if (!await _context.Dealer.AnyAsync(u => u.Id == id))
+            {
+                return BadRequest(ModelState);
+            }
             var todaySaleInvoicesCount = _context.Deal.Where(u => u.DealTime.Date == DateTime.Today && u.SellerId == id)
                 .CountAsync();
             var todayPurchaseInvoicesCount = _context.Deal.Where(u => u.DealTime.Date == DateTime.Today && u.BuyerId == id)
@@ -235,30 +239,32 @@ namespace Hesabdar.Controllers
             var startDate = start ?? DateTime.Now.Date;
             var endDate = end ?? DateTime.Now.Date;
             dealerId = dealerId ?? 1;
-            var beforeAmount = (
+            var beforeRows = await (
                 from DealItem in _context.DealItem
                 join Deal in _context.Deal on DealItem.DealId equals Deal.Id
                 where DealItem.MaterialId == materialId
                 where Deal.DealTime.Date < startDate.Date
                 where Deal.SellerId == dealerId || Deal.BuyerId == dealerId
-                let coef = Deal.SellerId == dealerId ? -1 : 1
-                select DealItem.Quantity * coef
-            ).DefaultIfEmpty(0).Sum();
+                select new { DealItem.Quantity, Deal.SellerId }
+            ).ToListAsync();
+            var beforeAmount = beforeRows.Sum(u => u.Quantity * (u.SellerId == dealerId ? -1 : 1));
 
-            var amounts = (
+            var rows = await (
                 from DealItem in _context.DealItem
                 join Deal in _context.Deal on DealItem.DealId equals Deal.Id
                 where DealItem.MaterialId == materialId
                 where Deal.DealTime.Date >= startDate.Date && Deal.DealTime.Date <= endDate
                 where Deal.SellerId == dealerId || Deal.BuyerId == dealerId
-                let coef = Deal.SellerId == dealerId ? -1 : 1
-                group new { Deal = Deal, DealItem = DealItem, coef = coef } by Deal.DealTime.Date into gg
-                select new AmountOverDateModel
+                select new { DealItem.Quantity, Deal.SellerId, Deal.DealTime }
+            ).ToListAsync();
+            var amounts = rows
+                .GroupBy(u => u.DealTime.Date)
+                .Select(gg => new AmountOverDateModel
                 {
-                    Date = gg.Key.Date,
-                    Amount = gg.Select(u => new { u.DealItem, u.coef }).Select(u => u.DealItem.Quantity * u.coef).DefaultIfEmpty(0).Sum()
-                }
-            ).ToList();
+                    Date = gg.Key,
+                    Amount = gg.Sum(u => u.Quantity * (u.SellerId == dealerId ? -1 : 1))
+                })
+                .ToList();
 
             var dates = Enumerable.Range(0, (int)(endDate - startDate).TotalDays + 1)
                                   .Select(x => startDate.AddDays(x))

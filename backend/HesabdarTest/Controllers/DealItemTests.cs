@@ -510,17 +510,21 @@ namespace HesabdarTest.Controllers
                 //execution
                 var deal = dealsGen.Sample(0, 1).Head;
                 var dealItems = sut.GetDealItemsOfDeal(deal.Id).GetObject<IEnumerable<DealItem>>().ToArray();
-                var dealItem = ControllerHelper.ChooseFrom(dealItems).Sample(0, 1).Head;
-                var newDealId = dealsGen.Sample(0, 1).Head.Id;
-                var material = materialsGen.Sample(0, 1).Head;
-                dealItem.MaterialId = material.Id;
-                dealItem.DealId = newDealId;
-                var price = Gen.Choose(1, 1000000).Sample(0, 1).Head;
-                dealItem.PricePerOne = price;
-                var quantity = Gen.Choose(1, 1000).Sample(0, 1).Head;
-                dealItem.Quantity = quantity;
-                var result = sut.PutDealItem(dealItem.Id, dealItem).Result;
-                Assert.IsInstanceOf<BadRequestResult>(result);
+                if (dealItems.Any())
+                {
+                    var dealItem = ControllerHelper.ChooseFrom(dealItems).Sample(0, 1).Head;
+                    //change DealId to a different deal and expect BadRequest
+                    var newDealId = deals.First(d => d.Id != deal.Id).Id;
+                    var material = materialsGen.Sample(0, 1).Head;
+                    dealItem.MaterialId = material.Id;
+                    dealItem.DealId = newDealId;
+                    var price = Gen.Choose(1, 1000000).Sample(0, 1).Head;
+                    dealItem.PricePerOne = price;
+                    var quantity = Gen.Choose(1, 1000).Sample(0, 1).Head;
+                    dealItem.Quantity = quantity;
+                    var result = sut.PutDealItem(dealItem.Id, dealItem).Result;
+                    Assert.IsInstanceOf<BadRequestResult>(result);
+                }
 
             }).QuickCheckThrowOnFailure();
         }

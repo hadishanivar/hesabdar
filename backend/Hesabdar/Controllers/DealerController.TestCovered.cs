@@ -91,6 +91,12 @@ namespace Hesabdar.Controllers
                 return BadRequest(ModelState);
             }
 
+            if (id == 1)
+            {
+                // The self/system dealer is not deletable.
+                return NotFound();
+            }
+
             var dealer = await _context.Dealer.SingleOrDefaultAsync(m => m.Id == id);
             if (dealer == null)
             {
