@@ -1,86 +1,53 @@
-name: Build & Test
+name: Build
 
 on:
   push:
   pull_request:
-  workflow_dispatch:
 
 jobs:
-  backend:
+  frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-node@v4
         with:
-          dotnet-version: 8.0.x
+          node-version: '22'
 
-      - name: Restore dependencies
-        run: dotnet restore backend
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: frontend
 
       - name: Build
-        run: dotnet build backend --no-restore -c Release
-
-      - name: Test
-        run: |
-          set -eo pipefail
-          dotnet test backend --no-build -c Release --verbosity detailed 2>&1 | tee test-output.txt
-
-      - name: Surface test failures
-        if: failure()
-        run: |
-          python3 - <<'EOF'
-          import re
-          txt = open('test-output.txt', encoding='utf-8', errors='replace').read()
-          blocks = re.split(r'\n\s*Failed ', txt)
-          out = []
-          for b in blocks[1:]:
-              name = b.split('[')[0].strip()
-              msg = ''
-              m = re.search(r'Error Message:\s*\n(.*?)(?:\n\s*Stack Trace:|\n\s*Failed |\Z)', b, re.S)
-              if m:
-                  msg = ' '.join(l.strip() for l in m.group(1).strip().splitlines() if l.strip())[:400]
-              line = (name + ' :: ' + msg).replace('%', '%25')
-              out.append('::error::' + line)
-          print('\n'.join(out[:10]))
-          summary = re.findall(r'(Failed!|Passed!|Total:.*|Failed:\s*\d+.*)', txt)
-          for s in summary[-3:]:
-              print('::error::' + s.replace('%', '%25'))
-          EOF
-
-      - name: Build frontend (served by the backend in the smoke test)
+        run: npm run build
         working-directory: frontend
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build
 
-      - name: Smoke test - server boots and serves UI + API
+      - name: Smoke test (render #app in jsdom)
+        run: node /tmp/jsdomtest/run.js
+        env:
+          NODE_PATH: /tmp/jsdomtest/node_modules
+
+  backend-js:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-js
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install backend dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: API tests (node:test)
+        run: npm test
+
+      - name: Boot smoke test
         run: |
-          cd backend/Hesabdar
-          ASPNETCORE_ENVIRONMENT=Production dotnet bin/Release/net8.0/Hesabdar.dll > /tmp/server.log 2>&1 &
-          APP_PID=$!
-          ok=0
-          for i in $(seq 1 45); do
-            if curl -fsS "http://localhost:5000/api/dealer?page=1&perPage=1" -o /tmp/api.json; then
-              ok=1
-              break
-            fi
-            if ! kill -0 $APP_PID 2>/dev/null; then
-              break
-            fi
-            sleep 2
-          done
-          if [ "$ok" != "1" ]; then
-            echo "::error::API did not come up on :5000 - diagnostics follow"
-            echo "::error::PROCESSES: $(ps -ef | grep -i dotnet | grep -v grep | tr ';' ',' | head -c 400)"
-            echo "::error::PORTS: $(ss -ltnp 2>/dev/null | head -c 400)"
-            LOG_B64=$(base64 -w0 /tmp/server.log | head -c 60000)
-            echo "::error::LOG_B64 $LOG_B64"
-            kill $APP_PID 2>/dev/null
-            exit 1
-          fi
-          curl -fsS "http://localhost:5000/" | grep -qi "<html" || { echo "::error::UI not served"; tail -25 /tmp/server.log | sed -n 's/^/::error::/p'; kill $APP_PID; exit 1; }
-          curl -fsS "http://localhost:5000/api/statistics/General" -o /dev/null || { echo "::error::Statistics API failed"; tail -25 /tmp/server.log | sed -n 's/^/::error::/p'; kill $APP_PID; exit 1; }
-          kill $APP_PID
-          echo "Smoke test OK - server serves UI and API"
+          node server.js &
+          sleep 2
+          curl -sf http://localhost:5000/api/Statistics/General > /dev/null
+          curl -sf http://localhost:5000/api/Dealer?page=1 > /dev/null
