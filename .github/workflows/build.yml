@@ -23,9 +23,9 @@ jobs:
         working-directory: frontend
 
       - name: Smoke test (render #app in jsdom)
-        run: node /tmp/jsdomtest/run.js
-        env:
-          NODE_PATH: /tmp/jsdomtest/node_modules
+        run: |
+          npm install --no-save --no-audit --no-fund jsdom@24
+          node scripts/jsdom-smoke.js
 
   backend-js:
     runs-on: ubuntu-latest
