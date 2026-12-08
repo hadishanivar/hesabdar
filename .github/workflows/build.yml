@@ -22,10 +22,9 @@ jobs:
         run: npm run build
         working-directory: frontend
 
-      - name: Smoke test (render #app in jsdom)
-        run: |
-          npm install --no-save --no-audit --no-fund jsdom@24
-          node scripts/jsdom-smoke.js
+      - name: Component tests (vitest)
+        run: npm test
+        working-directory: frontend
 
   backend-js:
     runs-on: ubuntu-latest

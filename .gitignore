@@ -2,3 +2,4 @@ frontend/yarn.lock
 backend/Hesabdar/Migrations/**.db
 *.db
 node_modules
+dist
