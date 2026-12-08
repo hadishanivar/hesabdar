@@ -146,11 +146,11 @@ namespace Hesabdar
                 // /swagger) get index.html so client routes can be opened directly.
                 app.Use(async (context, next) =>
                 {
-                    var path = context.Request.Path.Value ?? string.Empty;
+                    var requestPath = context.Request.Path;
                     if (context.Request.Method == "GET"
-                        && !path.StartsWithSegments("/api")
-                        && !path.StartsWithSegments("/swagger")
-                        && !Path.HasExtension(path))
+                        && !requestPath.StartsWithSegments("/api")
+                        && !requestPath.StartsWithSegments("/swagger")
+                        && !Path.HasExtension(requestPath.Value ?? string.Empty))
                     {
                         context.Request.Path = "/index.html";
                     }
