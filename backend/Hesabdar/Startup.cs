@@ -188,8 +188,10 @@ namespace Hesabdar
             try
             {
                 using var scope = app.ApplicationServices.CreateScope();
-                EnsureSchema(scope.ServiceProvider.GetRequiredService<HesabdarContext>(), "Deal");
+                var db = scope.ServiceProvider.GetRequiredService<HesabdarContext>();
+                EnsureSchema(db, "Deal");
                 EnsureSchema(scope.ServiceProvider.GetRequiredService<UserDbContext>(), "AspNetUsers");
+                SeedSelfDealer(db);
                 Console.WriteLine("hesabdar: database initialization finished");
             }
             catch (Exception ex)
@@ -197,6 +199,18 @@ namespace Hesabdar
                 // never take the server down because of database initialization;
                 // surface the problem in the log and keep serving
                 Console.WriteLine("hesabdar: database initialization failed: " + ex);
+            }
+        }
+
+        // Dealer id 1 is the shop's own account ("me"): payments reference it and
+        // the statistics endpoints default to it. Seed it on fresh installs.
+        private static void SeedSelfDealer(HesabdarContext db)
+        {
+            if (!db.Dealer.Any(u => u.Id == 1))
+            {
+                db.Dealer.Add(new Dealer { Id = 1, Name = "خودم" });
+                db.SaveChanges();
+                Console.WriteLine("hesabdar: self dealer (id 1) created");
             }
         }
 
