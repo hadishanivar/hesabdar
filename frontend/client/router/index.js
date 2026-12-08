@@ -1,6 +1,9 @@
 import Vue from 'vue'
 import Router from 'vue-router'
 import menuModule from 'vuex-store/modules/menu'
+// babel's interop handles both the CJS and the ES-module shape of .vue files
+import Dashboard from '../views/dashboard'
+import Login from '../views/auth/Login'
 Vue.use(Router)
 
 export default new Router({
@@ -11,12 +14,12 @@ export default new Router({
     {
       name: 'خانه',
       path: '/',
-      component: require('../views/dashboard')
+      component: Dashboard
     },
     {
       name: 'ورود',
       path: '/login',
-      component: require('../views/auth/Login')
+      component: Login
     },
     ...generateRoutesFromMenu(menuModule.state.items),
     {
