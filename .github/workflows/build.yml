@@ -80,7 +80,7 @@ jobs:
             kill $APP_PID 2>/dev/null
             exit 1
           fi
-          curl -fsS "http://localhost:5000/" | grep -qi "<html" || { echo "::error::UI not served"; sed -n 's/^/::error::/p' /tmp/server.log | head -10; kill $APP_PID; exit 1; }
-          curl -fsS "http://localhost:5000/api/statistics/General" -o /dev/null || { echo "::error::Statistics API failed"; sed -n 's/^/::error::/p' /tmp/server.log | head -10; kill $APP_PID; exit 1; }
+          curl -fsS "http://localhost:5000/" | grep -qi "<html" || { echo "::error::UI not served"; tail -25 /tmp/server.log | sed -n 's/^/::error::/p'; kill $APP_PID; exit 1; }
+          curl -fsS "http://localhost:5000/api/statistics/General" -o /dev/null || { echo "::error::Statistics API failed"; tail -25 /tmp/server.log | sed -n 's/^/::error::/p'; kill $APP_PID; exit 1; }
           kill $APP_PID
           echo "Smoke test OK - server serves UI and API"
