@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
 namespace Hesabdar.Models
@@ -13,7 +13,7 @@ namespace Hesabdar.Models
         {
             builder.Entity<Deal>()
                 .Property(b => b.DealTime)
-                .HasDefaultValueSql("getdate()");
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             var cascadeFKs = builder.Model.GetEntityTypes().
                 SelectMany(t => t.GetForeignKeys())

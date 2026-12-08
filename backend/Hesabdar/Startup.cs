@@ -185,9 +185,19 @@ namespace Hesabdar
 
         private static void InitializeDatabases(IApplicationBuilder app)
         {
-            using var scope = app.ApplicationServices.CreateScope();
-            EnsureSchema(scope.ServiceProvider.GetRequiredService<HesabdarContext>(), "Deal");
-            EnsureSchema(scope.ServiceProvider.GetRequiredService<UserDbContext>(), "AspNetUsers");
+            try
+            {
+                using var scope = app.ApplicationServices.CreateScope();
+                EnsureSchema(scope.ServiceProvider.GetRequiredService<HesabdarContext>(), "Deal");
+                EnsureSchema(scope.ServiceProvider.GetRequiredService<UserDbContext>(), "AspNetUsers");
+                Console.WriteLine("hesabdar: database initialization finished");
+            }
+            catch (Exception ex)
+            {
+                // never take the server down because of database initialization;
+                // surface the problem in the log and keep serving
+                Console.WriteLine("hesabdar: database initialization failed: " + ex);
+            }
         }
 
         private static void EnsureSchema(DbContext context, string probeTable)
@@ -201,6 +211,7 @@ namespace Hesabdar
                 // fresh install (or an empty leftover database file): create the schema
                 try { context.Database.EnsureDeleted(); } catch { }
                 context.Database.EnsureCreated();
+                Console.WriteLine("hesabdar: schema created for " + probeTable);
             }
         }
     }

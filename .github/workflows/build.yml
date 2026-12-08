@@ -58,7 +58,7 @@ jobs:
       - name: Smoke test - server boots and serves UI + API
         run: |
           cd backend/Hesabdar
-          ASPNETCORE_ENVIRONMENT=Production dotnet run --no-build -c Release > /tmp/server.log 2>&1 &
+          ASPNETCORE_ENVIRONMENT=Production dotnet bin/Release/net8.0/Hesabdar.dll > /tmp/server.log 2>&1 &
           APP_PID=$!
           ok=0
           for i in $(seq 1 45); do
@@ -72,8 +72,11 @@ jobs:
             sleep 2
           done
           if [ "$ok" != "1" ]; then
-            echo "::error::API did not come up on :5000 - server log follows"
-            sed -n 's/^/::error::/p' /tmp/server.log | head -30
+            echo "::error::API did not come up on :5000 - diagnostics follow"
+            echo "::error::PROCESSES: $(ps -ef | grep -i dotnet | grep -v grep | tr ';' ',' | head -c 400)"
+            echo "::error::PORTS: $(ss -ltnp 2>/dev/null | head -c 400)"
+            LOG_B64=$(base64 -w0 /tmp/server.log | head -c 60000)
+            echo "::error::LOG_B64 $LOG_B64"
             kill $APP_PID 2>/dev/null
             exit 1
           fi
