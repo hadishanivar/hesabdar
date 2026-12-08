@@ -38,27 +38,31 @@ namespace Hesabdar.Controllers
                                   .Select(x => startDate.AddDays(x))
                                   .ToList();
 
-            var purchasesAmount = _context.Payment
+            var purchasesAmount = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayeeId == id)
                 .Where(u => u.PayDate.Date >= startDate.Date && u.PayDate.Date <= endDate)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
-            var salesAmount = _context.Payment
+            var salesAmount = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayerId == id)
                 .Where(u => u.PayDate.Date >= startDate.Date && u.PayDate.Date <= endDate.Date)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
             var result = (from d in dates
                           join pa in purchasesAmount on d.Date equals pa.Date into pai

@@ -13,7 +13,7 @@ namespace Hesabdar.Models
         {
             builder.Entity<Deal>()
                 .Property(b => b.DealTime)
-                .HasDefaultValueSql("getdate()");
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             var cascadeFKs = builder.Model.GetEntityTypes().
                 SelectMany(t => t.GetForeignKeys())
@@ -27,7 +27,7 @@ namespace Hesabdar.Models
                 .SelectMany(t => t.GetProperties())
                 .Where(p => p.ClrType == typeof(decimal)))
             {
-                property.Relational().ColumnType = "decimal(15, 3)";
+                property.SetColumnType("decimal(15, 3)");
             }
             base.OnModelCreating(builder);
 

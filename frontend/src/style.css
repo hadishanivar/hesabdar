@@ -1,0 +1,165 @@
+/* فونت وزیرمتن (همان IRANSans قبلی) */
+@font-face {
+  font-family: 'IRANSansWeb';
+  font-style: normal;
+  font-weight: normal;
+  src: url('./assets/IRANSansWeb/IRANSansWeb_Regular.woff2') format('woff2'),
+       url('./assets/IRANSansWeb/IRANSansWeb_Regular.woff') format('woff'),
+       url('./assets/IRANSansWeb/IRANSansWeb_Regular.ttf') format('truetype');
+}
+
+html {
+  background-color: whitesmoke;
+}
+
+body, button, input, select, textarea {
+  font-family: 'IRANSansWeb', 'Vazirmatn', 'Tahoma', sans-serif;
+}
+
+.app-navbar.hero.is-bold {
+  background-image: linear-gradient(141deg, #0f2b46 0%, #16456e 71%, #1b5a8d 100%);
+}
+.app-navbar .hero-brand {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+.app-sidebar {
+  background: #fff;
+  border-left: 1px solid #dbdbdb;
+  min-height: calc(100vh - 3.25rem);
+  padding: 0.75rem 0;
+}
+.app-sidebar a {
+  color: #363636;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 1.25rem;
+  border-right: 3px solid transparent;
+}
+.app-sidebar a:hover {
+  background-color: #f5f7fa;
+}
+.app-sidebar a.is-active {
+  color: #1b5a8d;
+  background-color: #eef3f8;
+  border-right-color: #1b5a8d;
+  font-weight: bold;
+}
+.app-main {
+  padding: 1.25rem;
+}
+
+.page-title {
+  font-size: 1.15rem;
+  font-weight: bold;
+  color: #363636;
+  margin-bottom: 0.9rem;
+}
+
+/* toast */
+.toast-wrap {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  z-index: 4096;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.toast {
+  min-width: 260px;
+  max-width: 380px;
+  box-shadow: 0 4px 14px rgba(10, 10, 10, 0.25);
+}
+
+/* datepicker */
+.jalali-picker {
+  position: relative;
+  display: inline-block;
+}
+.jalali-picker .jp-input {
+  text-align: right;
+  direction: ltr;
+}
+.jp-popup {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  background: #fff;
+  border: 1px solid #dbdbdb;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(10, 10, 10, 0.18);
+  padding: 0.6rem;
+  width: 280px;
+}
+.jp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  direction: rtl;
+}
+.jp-day {
+  padding: 0.32rem 0;
+  text-align: center;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.jp-day:hover { background: #eef3f8; }
+.jp-day.selected { background: #1b5a8d; color: #fff; }
+.jp-day.muted { color: #b5b5b5; }
+.jp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+/* tables */
+.table.is-striped tbody tr.is-expanded-row > td {
+  background: #fafafa;
+  border-bottom: 2px solid #dbdbdb;
+}
+.table td, .table th { vertical-align: middle; }
+.table .input, .table .select select { font-size: 0.88rem; }
+
+.icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #4a4a4a;
+  padding: 0.25rem 0.45rem;
+  border-radius: 6px;
+}
+.icon-btn:hover { background: #eceff3; }
+
+.stat-card {
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  color: #fff;
+  text-align: center;
+  height: 100%;
+}
+.stat-card .heading { opacity: 0.92; font-size: 0.92rem; margin-bottom: 0.35rem; }
+.stat-card .title { color: #fff; font-size: 1.55rem; margin-bottom: 0.15rem; }
+.stat-card.warning { background: linear-gradient(135deg, #f2c94c, #e2a90d); }
+.stat-card.primary { background: linear-gradient(135deg, #3273dc, #1b5a8d); }
+
+.chart-card { height: 100%; }
+.chart-card canvas { max-height: 320px; }
+
+/* small helpers */
+.is-ltr { direction: ltr; }
+.mt-1 { margin-top: 0.5rem; }
+.mb-1 { margin-bottom: 0.5rem; }
+.gap-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.disable-event {
+  pointer-events: none;
+  background-color: whitesmoke;
+  color: #7a7a7a;
+}

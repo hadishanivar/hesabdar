@@ -10,6 +10,32 @@
 
 حسابدار ابزاری  برای مدیریت ساده ی مالی فروشگاه های کوچک می باشد، به اندازه ای ساده که هر فروشنده ای بتواند با یک آموزش 5 دقیقه ای، فعالیت های مالی روزمره ی خود را با این ابزار منظم کند
 
+## اجرای سریع با Node.js (پیشنهادی — بدون نیاز به دات‌نت)
+
+بک‌اند به‌صورت کامل به جاوااسکریپت (Node.js) منتقل شده و همان API قبلی را روی همان دیتابیس SQLite ارائه می‌دهد. فرانت‌اند هم بازنویسی شده و روی تکنولوژی‌های روز (Vue 3 + Vite) ساخته شده است. برای اجرا فقط Node.js نسخه‌ی 22.5 یا جدیدتر لازم است:
+
+```bash
+# بک‌اند (پورت 5000)
+cd backend-js
+npm install
+npm start          # دیتابیس Hesabdar.db به‌صورت خودکار ساخته می‌شود
+
+# فرانت‌اند (پورت 8080) — در پنجره‌ای دیگر
+cd frontend
+npm install
+npm run dev
+```
+
+سپس مرورگر را روی `http://localhost:8080` باز کنید. درخواست‌های `/api` به‌صورت خودکار به بک‌اند پروکسی می‌شوند.
+
+- برای اجرای محیط production کافی است `npm run build` فرانت‌اند را اجرا کنید؛ سرور Node فایل‌های `frontend/dist` را خودش سرو می‌کند.
+- دیتابیس قبلی (`Hesabdar.db`) با این بک‌اند سازگار است؛ کافی است فایل آن را کنار `server.js` قرار دهید (یا مسیر آن را با متغیر محیطی `HESABDAR_DB` بدهید).
+- اجرای تست‌ها: `npm test` در پوشه‌ی `backend-js` و همچنین در `frontend`.
+- توجه: درایور SQLite به‌صورت خودکار انتخاب می‌شود؛ در Node 22 از `node:sqlite` داخلی و در نسخه‌های قدیمی‌تر از `better-sqlite3` استفاده می‌شود.
+- فرانت‌اند جدید: Vue 3 + Vite + Bulma + Chart.js؛ تاریخ‌ها جلالی (شمسی) و رابط کاربری راست‌چین است.
+
+نسخه‌ی C# بک‌اند در پوشه‌ی `backend/` باقی مانده است (به‌عنوان مرجع). راهنمای اجرای همان نسخه در ادامه آمده است.
+
 ## حسابدار چه امکاناتی دارد؟
 
 - خرید و فروش کالا
@@ -37,6 +63,21 @@
 
 ## برای توسعه دهنده
 
+### تکنولوژی های استفاده شده (نسخه‌ی فعلی)
+
+<div dir="ltr">
+
+**Frontend**: Vue 3, Vite 6, Vue Router 4, Bulma 1, Chart.js 4, Vitest
+
+**Backend**: Node.js 22+, Express 4, SQLite (`node:sqlite` / better-sqlite3)
+
+</div>
+
+نسخه‌ی قبلی (Vue 2 + Webpack 3 + .NET) به‌صورت کامل بازنویسی شده است؛ توضیحات قدیمی‌تر صرفاً برای مرجع باقی مانده‌اند.
+
+<details>
+<summary>توضیحات نسخه‌ی قدیمی (مرجع)</summary>
+
 ### تکنولوژی های استفاده شده
 
 ![NPM](screenshots/npm.png)
@@ -50,50 +91,66 @@
 
 **Frontend**:
 
-- Node >= v5
-- NPM >= v3
-- Webpack v2
-- VueJs >= v2
-- BulmaJs v3
-- Chart.js v1
-- Electron v1
-- Buefy v0.5.6
+- Node.js >= 14 (tested on Node 18-22)
+- NPM >= 6
+- Webpack 3, VueJs 2.7, Bulma 0.9, Buefy 0.9, Chart.js 2
 
 **Backend**:
 
-- dotnetcore v2
-- Microsoft.EntityFrameworkCore.SqlServer v2
-- Microsoft.AspNetCore.All v2
-- Swashbuckle.AspNetCore (Swagger UI) v1.1.0
+- .NET SDK 8.0
+- EF Core 8 (SqlServer), Swashbuckle 6.9 (Swagger UI)
 
 <div dir="rtl">
 
 ### شروع استفاده - Backend
 
+بک‌اند روی پورت 5000 اجرا می‌شود و در حالت اجرا، فایل‌های ساخته‌شده‌ی فرانت (`frontend/dist`) را هم سرو می‌کند؛ پس ابتدا فرانت را بسازید و بعد بک‌اند را اجرا کنید:
+
 <div dir="ltr">
 
 ```bash
-> cd backend/Hesabdar
-> dotnet restore
+> cd frontend
+> npm install        # در شبکه‌های محدود اگر نصب با خطا مواجه شد: npm install --ignore-scripts
+> npm run build
+
+> cd ../backend/Hesabdar
 > dotnet run
 ```
 
+سپس آدرس سرور را در مرورگر باز کنید (`http://IP-سرور:5000`). سرور روی همه‌ی رابط‌ها (`0.0.0.0:5000`) گوش می‌دهد و هم صفحه‌ی وب و هم API را از همان یک آدرس سرو می‌کند. پورت را می‌توانید با متغیر محیطی `ASPNETCORE_URLS` عوض کنید (مثلاً `ASPNETCORE_URLS=http://0.0.0.0:8080 dotnet run`). اگر از فایروال استفاده می‌کنید، پورت 5000 را باز کنید.
+
+دیتابیس (SQLite) به‌صورت خودکار در کنار برنامه ساخته می‌شود؛ نیازی به نصب دیتابیس جداگانه نیست.
+
 <div dir="rtl">
 
-### شروع استفاده - Frontend
+### شروع استفاده - Frontend (حالت توسعه)
 
 <div dir="ltr">
 
 ```bash
-> cd frontend/
-> yarn
-// or > npm install
+> cd frontend
+> npm install
 
-> yarn run dev
-// or > npm run dev
+> npm run dev        # dev server روی پورت 8080
 ```
 
+در این حالت بک‌اند را هم جداگانه با `dotnet run` اجرا کنید (CORS در تنظیمات بک‌اند برای پورت 8080 باز است).
+
 <div dir="rtl">
+
+### تست‌ها
+
+<div dir="ltr">
+
+```bash
+> dotnet test backend
+```
+
+همه‌ی تست‌ها با CI گیت‌هاب (GitHub Actions) هم روی هر push اجرا می‌شوند.
+
+<div dir="rtl">
+
+</details>
 
 ## لایسنس
 

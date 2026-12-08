@@ -1,5 +1,4 @@
-﻿using FluentValidation.AspNetCore;
-using Hesabdar.Models;
+﻿using Hesabdar.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -7,10 +6,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
-using Swashbuckle.AspNetCore.Swagger;
+using Microsoft.OpenApi.Models;
+using Swashbuckle.AspNetCore.SwaggerUI;
+using Microsoft.Extensions.FileProviders;
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 namespace Hesabdar
 {
@@ -34,24 +37,23 @@ namespace Hesabdar
                 .AllowAnyHeader();
             }));
 
-            services.AddMvc().AddFluentValidation();
+            services.AddMvc(options => options.EnableEndpointRouting = false).AddNewtonsoftJson();
 
             services.AddSwaggerGen(c =>
             {
-                c.SwaggerDoc("v1", new Info
+                c.SwaggerDoc("v1", new OpenApiInfo
                 {
                     Version = "v1",
                     Title = "Hesabdar rest api",
                     Description = "Small accounting system",
-                    TermsOfService = "None",
                 });
 
-                c.AddSecurityDefinition("Bearer", new ApiKeyScheme
+                c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
                     Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
                     Name = "Authorization",
-                    In = "header",
-                    Type = "apiKey"
+                    In = ParameterLocation.Header,
+                    Type = SecuritySchemeType.ApiKey
                 });
 
                 // Set the comments path for the Swagger JSON and UI.
@@ -116,8 +118,10 @@ namespace Hesabdar
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IHostingEnvironment env)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
+            InitializeDatabases(app);
+
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
@@ -131,10 +135,98 @@ namespace Hesabdar
                 });
             }
 
+            // Serve the built frontend (frontend/dist) when it exists, so the
+            // whole app is available from one address on a server.
+            var distPath = FindFrontendDist(env);
+            if (distPath != null)
+            {
+                var fileProvider = new PhysicalFileProvider(distPath);
 
+                // SPA fallback: GETs without a file extension (outside /api and
+                // /swagger) get index.html so client routes can be opened directly.
+                app.Use(async (context, next) =>
+                {
+                    var requestPath = context.Request.Path;
+                    if (context.Request.Method == "GET"
+                        && !requestPath.StartsWithSegments("/api")
+                        && !requestPath.StartsWithSegments("/swagger")
+                        && !Path.HasExtension(requestPath.Value ?? string.Empty))
+                    {
+                        context.Request.Path = "/index.html";
+                    }
+                    await next();
+                });
+
+                app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = fileProvider });
+                app.UseStaticFiles(new StaticFileOptions { FileProvider = fileProvider });
+            }
 
             app.UseCors("Cors");
             app.UseMvc();
+        }
+
+        private static string FindFrontendDist(IWebHostEnvironment env)
+        {
+            var candidates = new[]
+            {
+                // dotnet run from backend/Hesabdar
+                Path.Combine(env.ContentRootPath, "..", "..", "frontend", "dist"),
+                // publish layout with the repo next to it
+                Path.Combine(env.ContentRootPath, "frontend", "dist"),
+                // frontend/dist copied next to the published binary
+                Path.Combine(AppContext.BaseDirectory, "frontend", "dist"),
+                Path.Combine(AppContext.BaseDirectory, "wwwroot"),
+            };
+
+            return candidates
+                .Select(Path.GetFullPath)
+                .FirstOrDefault(Directory.Exists);
+        }
+
+        private static void InitializeDatabases(IApplicationBuilder app)
+        {
+            try
+            {
+                using var scope = app.ApplicationServices.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<HesabdarContext>();
+                EnsureSchema(db, "Deal");
+                EnsureSchema(scope.ServiceProvider.GetRequiredService<UserDbContext>(), "AspNetUsers");
+                SeedSelfDealer(db);
+                Console.WriteLine("hesabdar: database initialization finished");
+            }
+            catch (Exception ex)
+            {
+                // never take the server down because of database initialization;
+                // surface the problem in the log and keep serving
+                Console.WriteLine("hesabdar: database initialization failed: " + ex);
+            }
+        }
+
+        // Dealer id 1 is the shop's own account ("me"): payments reference it and
+        // the statistics endpoints default to it. Seed it on fresh installs.
+        private static void SeedSelfDealer(HesabdarContext db)
+        {
+            if (!db.Dealer.Any(u => u.Id == 1))
+            {
+                db.Dealer.Add(new Dealer { Id = 1, Name = "خودم" });
+                db.SaveChanges();
+                Console.WriteLine("hesabdar: self dealer (id 1) created");
+            }
+        }
+
+        private static void EnsureSchema(DbContext context, string probeTable)
+        {
+            try
+            {
+                context.Database.ExecuteSqlRaw($"SELECT 1 FROM \"{probeTable}\" LIMIT 1");
+            }
+            catch
+            {
+                // fresh install (or an empty leftover database file): create the schema
+                try { context.Database.EnsureDeleted(); } catch { }
+                context.Database.EnsureCreated();
+                Console.WriteLine("hesabdar: schema created for " + probeTable);
+            }
         }
     }
 }

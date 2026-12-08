@@ -24,7 +24,7 @@ namespace Hesabdar.Controllers
         [HttpGet("Suggest/{text}")]
         public IActionResult GetSuggestedMaterials([FromRoute] string text = "")
         {
-            text = text.ToLower();
+            text = (text ?? string.Empty).ToLower();
 
             var materials = _context.Material
                 .Where(u => u.Name.ToLower().Contains(text) || u.Barcode == text)

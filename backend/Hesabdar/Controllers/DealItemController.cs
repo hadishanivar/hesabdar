@@ -38,8 +38,8 @@ namespace Hesabdar.Controllers
                          where di.MaterialId == materialId
                          orderby d.DealTime descending
                          orderby di.Id
-                         select di.PricePerOne
-                    ).DefaultIfEmpty(0).FirstOrDefault();
+                         select (decimal?)di.PricePerOne
+                    ).FirstOrDefault() ?? 0;
 
             return Ok(price);
         }
@@ -53,8 +53,8 @@ namespace Hesabdar.Controllers
                          where di.MaterialId == materialId
                          orderby d.DealTime descending
                          orderby di.Id
-                         select di.PricePerOne
-                    ).DefaultIfEmpty(0).FirstOrDefault();
+                         select (decimal?)di.PricePerOne
+                    ).FirstOrDefault() ?? 0;
 
             return Ok(price);
         }

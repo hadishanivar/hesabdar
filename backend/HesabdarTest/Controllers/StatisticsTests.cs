@@ -4,6 +4,7 @@ using Hesabdar.Models;
 using HesabdarTest.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using NUnit.Framework;
 using System;
@@ -27,7 +28,8 @@ namespace HesabdarTest.Controllers
         public async Task InitializeAsync()
         {
             var db = new DbContextOptionsBuilder<HesabdarContext>()
-                .UseInMemoryDatabase(databaseName: "test", new InMemoryDatabaseRoot());
+                .UseInMemoryDatabase(databaseName: "test", new InMemoryDatabaseRoot())
+                .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
 
             context = new HesabdarContext(db.Options);
             context.Database.EnsureCreated();
@@ -56,7 +58,8 @@ namespace HesabdarTest.Controllers
             //init
             var dealersResult = dealerController.Dealers();
             var givenDealers = dealersResult.GetObject<PagedResult<Dealer>>().Queryable.Select(i => i.Id).ToList();
-            var dealersArb = Arb.Generate<int>().Where(i => !givenDealers.Contains(i)).ToArbitrary();
+            // dealer id 1 is the self/system account (null maps to it) and is covered by GetGenerall_NullDealerId
+            var dealersArb = Arb.Generate<int>().Where(i => i != 1 && !givenDealers.Contains(i)).ToArbitrary();
             Prop.ForAll(dealersArb, (dealerId) =>
             {
                 var result = sut.GetGeneral(dealerId).Result;

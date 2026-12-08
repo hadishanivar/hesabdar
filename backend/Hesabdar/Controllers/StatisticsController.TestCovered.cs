@@ -20,20 +20,21 @@ namespace Hesabdar.Controllers
             {
                 id = 1;
             }
+            if (!await _context.Dealer.AnyAsync(u => u.Id == id))
+            {
+                return BadRequest(ModelState);
+            }
             var todaySaleInvoicesCount = _context.Deal.Where(u => u.DealTime.Date == DateTime.Today && u.SellerId == id)
                 .CountAsync();
             var todayPurchaseInvoicesCount = _context.Deal.Where(u => u.DealTime.Date == DateTime.Today && u.BuyerId == id)
                 .CountAsync();
-            var todaySalesPrice = _context.Payment.Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
+            // SQLite cannot SUM decimal columns in SQL; aggregate in memory instead.
+            var todaySalesPrice = (await _context.Payment.Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayDate.Date == DateTime.Today && u.PayerId == id)
-                .Select(u => u.Amount)
-                .DefaultIfEmpty(0)
-                .SumAsync();
-            var todayPurchasePrice = _context.Payment.Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
+                .ToListAsync()).Sum(u => u.Amount);
+            var todayPurchasePrice = (await _context.Payment.Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayDate.Date == DateTime.Today && u.PayeeId == id)
-                .Select(u => u.Amount)
-                .DefaultIfEmpty(0)
-                .SumAsync();
+                .ToListAsync()).Sum(u => u.Amount);
 
 
             return Ok(
@@ -41,8 +42,8 @@ namespace Hesabdar.Controllers
                 {
                     todaySaleInvoicesCount = todaySaleInvoicesCount.Result,
                     todayPurchaseInvoicesCount = todayPurchaseInvoicesCount.Result,
-                    todaySalesPrice = todaySalesPrice.Result,
-                    todayPurchasePrice = todayPurchasePrice.Result
+                    todaySalesPrice = todaySalesPrice,
+                    todayPurchasePrice = todayPurchasePrice
                 }
             );
         }
@@ -62,16 +63,18 @@ namespace Hesabdar.Controllers
                                   .Select(x => startDate.AddDays(x + 1))
                                   .ToList();
 
-            var amounts = _context.Payment
+            var amounts = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayerId == id)
                 .Where(u => u.PayDate.Date > startDate.Date && u.PayDate.Date <= today)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
             var result = (from d in dates
                           join a in amounts on d.Date equals a.Date into ai
@@ -108,16 +111,18 @@ namespace Hesabdar.Controllers
                                   .Select(x => startDate.AddDays(x + 1))
                                   .ToList();
 
-            var amounts = _context.Payment
+            var amounts = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayeeId == id)
                 .Where(u => u.PayDate.Date > startDate.Date && u.PayDate.Date <= today)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
             var result = (from d in dates
                           join a in amounts on d.Date equals a.Date into ai
@@ -146,27 +151,31 @@ namespace Hesabdar.Controllers
                                   .Select(x => startDate.AddDays(x + 1))
                                   .ToList();
 
-            var purchasesAmount = _context.Payment
+            var purchasesAmount = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayeeId == id)
                 .Where(u => u.PayDate.Date > startDate.Date && u.PayDate.Date <= today)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
-            var salesAmount = _context.Payment
+            var salesAmount = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayerId == id)
                 .Where(u => u.PayDate.Date > startDate.Date && u.PayDate.Date <= endDate.Date)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
             var result = (from d in dates
                           join pa in purchasesAmount on d.Date equals pa.Date into pai
@@ -196,27 +205,31 @@ namespace Hesabdar.Controllers
 
             List<DateTime> dates = DatetimeHelper.GenerateDatesInRange(startDate, endDate);
 
-            var purchasesAmount = _context.Payment
+            var purchasesAmount = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayeeId == id)
                 .Where(u => u.PayDate.Date > startDate.Date && u.PayDate.Date <= today)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
-            var salesAmount = _context.Payment
+            var salesAmount = (await _context.Payment
                 .Where(u => u.Method == Models.Enums.PaymentMethod.DealPrice)
                 .Where(u => u.PayerId == id)
                 .Where(u => u.PayDate.Date > startDate.Date && u.PayDate.Date <= today)
+                .ToListAsync())
                 .GroupBy(u => u.PayDate.Date)
                 .Select(u => new
                 {
                     Date = u.Key,
                     Amount = u.Sum(p => p.Amount)
-                });
+                })
+                .ToList();
 
             var result = (from d in dates
                           join pa in purchasesAmount on d.Date equals pa.Date into pai
@@ -239,30 +252,32 @@ namespace Hesabdar.Controllers
             var startDate = start ?? DateTime.Now.Date;
             var endDate = end ?? DateTime.Now.Date;
             dealerId = dealerId ?? 1;
-            var beforeAmount = (
+            var beforeRows = await (
                 from DealItem in _context.DealItem
                 join Deal in _context.Deal on DealItem.DealId equals Deal.Id
                 where DealItem.MaterialId == materialId
                 where Deal.DealTime.Date < startDate.Date
                 where Deal.SellerId == dealerId || Deal.BuyerId == dealerId
-                let coef = Deal.SellerId == dealerId ? -1 : 1
-                select DealItem.Quantity * coef
-            ).DefaultIfEmpty(0).Sum();
+                select new { DealItem.Quantity, Deal.SellerId }
+            ).ToListAsync();
+            var beforeAmount = beforeRows.Sum(u => u.Quantity * (u.SellerId == dealerId ? -1 : 1));
 
-            var amounts = (
+            var rows = await (
                 from DealItem in _context.DealItem
                 join Deal in _context.Deal on DealItem.DealId equals Deal.Id
                 where DealItem.MaterialId == materialId
                 where Deal.DealTime.Date >= startDate.Date && Deal.DealTime.Date <= endDate
                 where Deal.SellerId == dealerId || Deal.BuyerId == dealerId
-                let coef = Deal.SellerId == dealerId ? -1 : 1
-                group new { Deal = Deal, DealItem = DealItem, coef = coef } by Deal.DealTime.Date into gg
-                select new AmountOverDateModel
+                select new { DealItem.Quantity, Deal.SellerId, Deal.DealTime }
+            ).ToListAsync();
+            var amounts = rows
+                .GroupBy(u => u.DealTime.Date)
+                .Select(gg => new AmountOverDateModel
                 {
-                    Date = gg.Key.Date,
-                    Amount = gg.Select(u => new { u.DealItem, u.coef }).Select(u => u.DealItem.Quantity * u.coef).DefaultIfEmpty(0).Sum()
-                }
-            ).ToList();
+                    Date = gg.Key,
+                    Amount = gg.Sum(u => u.Quantity * (u.SellerId == dealerId ? -1 : 1))
+                })
+                .ToList();
 
             var dates = Enumerable.Range(0, (int)(endDate - startDate).TotalDays + 1)
                                   .Select(x => startDate.AddDays(x))
