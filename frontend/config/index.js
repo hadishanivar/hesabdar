@@ -25,6 +25,10 @@ module.exports = {
     assetsSubDirectory: 'assets',
     assetsPublicPath: '/',
     proxyTable: {
+        '/api': {
+            target: 'http://localhost:5000',
+            changeOrigin: true
+        },
         '/MODApis': {
             target: 'http://dev.markitondemand.com',
             changeOrigin: true

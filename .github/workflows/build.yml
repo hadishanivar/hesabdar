@@ -48,3 +48,32 @@ jobs:
           for s in summary[-3:]:
               print('::error::' + s.replace('%', '%25'))
           EOF
+
+      - name: Build frontend (served by the backend in the smoke test)
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+
+      - name: Smoke test - server boots and serves UI + API
+        run: |
+          cd backend/Hesabdar
+          dotnet run --no-build &
+          APP_PID=$!
+          ok=0
+          for i in $(seq 1 45); do
+            if curl -fsS "http://localhost:5000/api/dealer?page=1&perPage=1" -o /tmp/api.json; then
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::API did not come up on :5000"
+            kill $APP_PID 2>/dev/null
+            exit 1
+          fi
+          curl -fsS "http://localhost:5000/" | grep -qi "<html" || { echo "::error::UI not served"; kill $APP_PID; exit 1; }
+          curl -fsS "http://localhost:5000/api/statistics/General" -o /dev/null || { echo "::error::Statistics API failed"; kill $APP_PID; exit 1; }
+          kill $APP_PID
+          echo "Smoke test OK - server serves UI and API"

@@ -1,4 +1,4 @@
-using Hesabdar.Models;
+﻿using Hesabdar.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -10,8 +10,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerUI;
+using Microsoft.Extensions.FileProviders;
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 namespace Hesabdar
 {
@@ -118,6 +120,8 @@ namespace Hesabdar
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
+            InitializeDatabases(app);
+
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
@@ -131,10 +135,73 @@ namespace Hesabdar
                 });
             }
 
+            // Serve the built frontend (frontend/dist) when it exists, so the
+            // whole app is available from one address on a server.
+            var distPath = FindFrontendDist(env);
+            if (distPath != null)
+            {
+                var fileProvider = new PhysicalFileProvider(distPath);
 
+                // SPA fallback: GETs without a file extension (outside /api and
+                // /swagger) get index.html so client routes can be opened directly.
+                app.Use(async (context, next) =>
+                {
+                    var path = context.Request.Path.Value ?? string.Empty;
+                    if (context.Request.Method == "GET"
+                        && !path.StartsWithSegments("/api")
+                        && !path.StartsWithSegments("/swagger")
+                        && !Path.HasExtension(path))
+                    {
+                        context.Request.Path = "/index.html";
+                    }
+                    await next();
+                });
+
+                app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = fileProvider });
+                app.UseStaticFiles(new StaticFileOptions { FileProvider = fileProvider });
+            }
 
             app.UseCors("Cors");
             app.UseMvc();
+        }
+
+        private static string FindFrontendDist(IWebHostEnvironment env)
+        {
+            var candidates = new[]
+            {
+                // dotnet run from backend/Hesabdar
+                Path.Combine(env.ContentRootPath, "..", "..", "frontend", "dist"),
+                // publish layout with the repo next to it
+                Path.Combine(env.ContentRootPath, "frontend", "dist"),
+                // frontend/dist copied next to the published binary
+                Path.Combine(AppContext.BaseDirectory, "frontend", "dist"),
+                Path.Combine(AppContext.BaseDirectory, "wwwroot"),
+            };
+
+            return candidates
+                .Select(Path.GetFullPath)
+                .FirstOrDefault(Directory.Exists);
+        }
+
+        private static void InitializeDatabases(IApplicationBuilder app)
+        {
+            using var scope = app.ApplicationServices.CreateScope();
+            EnsureSchema(scope.ServiceProvider.GetRequiredService<HesabdarContext>(), "Deal");
+            EnsureSchema(scope.ServiceProvider.GetRequiredService<UserDbContext>(), "AspNetUsers");
+        }
+
+        private static void EnsureSchema(DbContext context, string probeTable)
+        {
+            try
+            {
+                context.Database.ExecuteSqlRaw($"SELECT 1 FROM \"{probeTable}\" LIMIT 1");
+            }
+            catch
+            {
+                // fresh install (or an empty leftover database file): create the schema
+                try { context.Database.EnsureDeleted(); } catch { }
+                context.Database.EnsureCreated();
+            }
         }
     }
 }
